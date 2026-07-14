@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📖 رفيق الحفظ - تتبع حفظ القرآن</title>
+<style>
+:root {
+    --bg: #f4f7f6;
+    --surface: #ffffff;
+    --surface-2: #f0f4f3;
+    --text: #1a2e1f;
+    --text-muted: #6b7c72;
+    --primary: #2e7d32;
+    --primary-light: #4caf50;
+    --primary-bg: #e8f5e9;
+    --warning: #f9a825;
+    --warning-bg: #fff8e1;
+    --danger: #d32f2f;
+    --info: #1976d2;
+    --border: #e0e0e0;
+    --shadow: 0 2px 10px rgba(0,0,0,0.06);
+    --shadow-hover: 0 6px 20px rgba(0,0,0,0.1);
+    --radius: 14px;
+    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-theme="dark"] {
+    --bg: #0f1412;
+    --surface: #1a211d;
+    --surface-2: #232c28;
+    --text: #e8f0eb;
+    --text-muted: #9aa8a0;
+    --primary: #66bb6a;
+    --primary-light: #81c784;
+    --primary-bg: #1b3a1e;
+    --warning: #ffb74d;
+    --warning-bg: #3a2e1a;
+    --danger: #ef5350;
+    --info: #64b5f6;
+    --border: #2a342f;
+    --shadow: 0 2px 10px rgba(0,0,0,0.3);
+    --shadow-hover: 0 6px 20px rgba(0,0,0,0.4);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    transition: var(--transition);
+    min-height: 100vh;
+    padding: 15px;
+    padding-bottom: 60px;
+}
+
+.container { max-width: 1100px; margin: 0 auto; }
+
+/* Header */
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.header h1 {
+    color: var(--primary);
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.theme-toggle {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 20px;
+    transition: var(--transition);
+    box-shadow: var(--shadow);
+}
+.theme-toggle:hover { transform: rotate(20deg); }
+
+/* Dashboard */
+.dashboard {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+@media (max-width: 700px) {
+    .dashboard { grid-template-columns: 1fr; }
+    .circular-wrap { justify-self: center; }
+}
+
+.circular-wrap {
+    position: relative;
+    width: 180px;
+    height: 180px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+}
+.circular-progress {
+    transform: rotate(-90deg);
+    width: 150px;
+    height: 150px;
+}
+.circular-progress circle {
+    fill: none;
+    stroke-width: 12;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.8s ease;
+}
+.circle-bg { stroke: var(--surface-2); }
+.circle-fg { stroke: var(--primary); }
+.circular-text {
+    position: absolute;
+    text-align: center;
+}
+.circular-text .percent {
+    font-size: 32px;
+    font-weight: bold;
+    color: var(--primary);
+}
+.circular-text .label {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+}
+.stat-card {
+    background: var(--surface);
+    padding: 15px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    transition: var(--transition);
+}
+.stat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
+.stat-card .icon { font-size: 24px; margin-bottom: 5px; }
+.stat-card .value {
+    font-size: 24px;
+    font-weight: bold;
+    color: var(--primary);
+}
+.stat-card .label {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 3px;
+}
+
+/* Progress bar */
+.progress-bar-wrap {
+    background: var(--surface);
+    padding: 15px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 15px;
+}
+.progress-bar-outer {
+    background: var(--surface-2);
+    height: 14px;
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+}
+.progress-bar-inner {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary-light), var(--primary));
+    border-radius: 10px;
+    transition: width 0.6s ease;
+    position: relative;
+    overflow: hidden;
+}
+.progress-bar-inner::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+    animation: shimmer 2s infinite;
+}
+@keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+.progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 8px;
+}
+
+/* Daily Goal */
+.daily-goal {
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: white;
+    padding: 18px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.daily-goal-info h3 { font-size: 16px; margin-bottom: 5px; }
+.daily-goal-info p { font-size: 13px; opacity: 0.9; }
+.daily-goal-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.2);
+    padding: 8px 12px;
+    border-radius: 10px;
+}
+.daily-goal-input input {
+    width: 60px;
+    padding: 5px;
+    border: none;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: bold;
+    background: white;
+    color: var(--primary);
+}
+
+/* Controls */
+.controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 15px;
+}
+.search-box {
+    flex: 1;
+    min-width: 200px;
+    position: relative;
+}
+.search-box input {
+    width: 100%;
+    padding: 12px 40px 12px 15px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    transition: var(--transition);
+}
+.search-box input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-bg);
+}
+.search-box::before {
+    content: '🔍';
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 16px;
+}
+
+.btn {
+    padding: 10px 16px;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: bold;
+    transition: var(--transition);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+.btn:active { transform: scale(0.95); }
+.btn-primary { background: var(--primary); color: white; }
+.btn-primary:hover { background: var(--primary-light); }
+.btn-info { background: var(--info); color: white; }
+.btn-danger { background: var(--danger); color: white; }
+.btn-warning { background: var(--warning); color: #333; }
+.btn-ghost {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+/* Achievements */
+.achievements {
+    background: var(--surface);
+    padding: 15px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 15px;
+}
+.achievements h3 {
+    margin-bottom: 12px;
+    color: var(--primary);
+    font-size: 16px;
+}
+.achievements-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 10px;
+}
+.achievement {
+    background: var(--surface-2);
+    padding: 12px 8px;
+    border-radius: 10px;
+    text-align: center;
+    opacity: 0.4;
+    transition: var(--transition);
+    filter: grayscale(100%);
+}
+.achievement.unlocked {
+    opacity: 1;
+    filter: none;
+    background: var(--primary-bg);
+    animation: pop 0.5s ease;
+}
+@keyframes pop {
+    0% { transform: scale(0.8); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+.achievement .emoji { font-size: 28px; }
+.achievement .title { font-size: 12px; font-weight: bold; margin-top: 5px; }
+.achievement .desc { font-size: 10px; color: var(--text-muted); margin-top: 3px; }
+
+/* Hizb Grid */
+#hizb-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+}
+.hizb-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: var(--shadow);
+    transition: var(--transition);
+    border: 2px solid transparent;
+    animation: fadeIn 0.4s ease;
+}
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.hizb-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
+.hizb-card.complete { border-color: var(--primary); }
+.hizb-card.review { border-color: var(--warning); }
+
+.hizb-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+    gap: 8px;
+}
+.hizb-title {
+    color: var(--primary);
+    font-size: 15px;
+    font-weight: bold;
+}
+.hizb-surah {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 3px;
+    line-height: 1.4;
+}
+.hizb-actions {
+    display: flex;
+    gap: 4px;
+}
+.icon-btn {
+    background: var(--surface-2);
+    border: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 13px;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.icon-btn:hover { background: var(--primary-bg); }
+
+.hizb-progress-mini {
+    height: 4px;
+    background: var(--surface-2);
+    border-radius: 3px;
+    overflow: hidden;
+    margin: 8px 0;
+}
+.hizb-progress-mini-fill {
+    height: 100%;
+    background: var(--primary);
+    transition: width 0.4s ease;
+}
+
+.hizb-parts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(32px, 1fr));
+    gap: 6px;
+}
+.part-btn {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: bold;
+    position: relative;
+}
+.part-btn:hover { transform: scale(1.1); }
+.part-btn:active { transform: scale(0.9); }
+.part-btn.state-1 {
+    background: var(--warning);
+    border-color: var(--warning);
+    color: white;
+}
+.part-btn.state-2 {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: white;
+    box-shadow: 0 2px 5px rgba(76,175,80,0.4);
+}
+.part-btn.state-2::after {
+    content: '✓';
+    font-size: 14px;
+    font-weight: bold;
+}
+
+/* Legend */
+.legend {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 15px 0;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.legend-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+}
+.legend-dot.s0 { background: var(--surface); }
+.legend-dot.s1 { background: var(--warning); border-color: var(--warning); }
+.legend-dot.s2 { background: var(--primary); border-color: var(--primary); }
+
+/* Toast */
+.toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--text);
+    color: var(--bg);
+    padding: 12px 20px;
+    border-radius: 10px;
+    box-shadow: var(--shadow-hover);
+    opacity: 0;
+    transition: var(--transition);
+    z-index: 1000;
+    font-size: 14px;
+}
+.toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+/* Hidden file input */
+.hidden { display: none; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>📖 رفيق الحفظ</h1>
+        <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn" title="تبديل الوضع">🌙</button>
+    </div>
+
+    <!-- Dashboard -->
+    <div class="dashboard">
+        <div class="circular-wrap">
+            <svg class="circular-progress" viewBox="0 0 100 100">
+                <circle class="circle-bg" cx="50" cy="50" r="42"></circle>
+                <circle class="circle-fg" id="circle-fg" cx="50" cy="50" r="42"
+                    stroke-dasharray="263.89" stroke-dashoffset="263.89"></circle>
+            </svg>
+            <div class="circular-text">
+                <div class="percent" id="circ-percent">0%</div>
+                <div class="label">التقدم الكلي</div>
+            </div>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="icon">📚</div>
+                <div class="value" id="stat-hizbs">0/0</div>
+                <div class="label">أحزاب مكتملة</div>
+            </div>
+            <div class="stat-card">
+                <div class="icon">✅</div>
+                <div class="value" id="stat-mastered">0</div>
+                <div class="label">أجزاء متقنة</div>
+            </div>
+            <div class="stat-card">
+                <div class="icon">🔄</div>
+                <div class="value" id="stat-review">0</div>
+                <div class="label">تحتاج مراجعة</div>
+            </div>
+            <div class="stat-card">
+                <div class="icon">📅</div>
+                <div class="value" id="stat-last">—</div>
+                <div class="label">آخر تعديل</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="progress-bar-wrap">
+        <div class="progress-bar-outer">
+            <div class="progress-bar-inner" id="progress-bar"></div>
+        </div>
+        <div class="progress-info">
+            <span id="progress-count">0 / 0 جزء</span>
+            <span id="progress-percent">0%</span>
+        </div>
+    </div>
+
+    <!-- Daily goal -->
+    <div class="daily-goal">
+        <div class="daily-goal-info">
+            <h3>🎯 الهدف اليومي</h3>
+            <p id="goal-text">حدد هدفك اليومي بالأجزاء</p>
+        </div>
+        <div class="daily-goal-input">
+            <span>اليوم:</span>
+            <input type="number" id="today-done" value="0" min="0" onchange="updateGoal()">
+            <span>/</span>
+            <input type="number" id="daily-goal" value="3" min="1" onchange="updateGoal()">
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <div class="search-box">
+            <input type="text" id="search" placeholder="ابحث عن حزب (مثال: 5، البقرة، يس)..." oninput="render()">
+        </div>
+        <button class="btn btn-info" onclick="exportData()">📤 تصدير</button>
+        <button class="btn btn-info" onclick="document.getElementById('import-file').click()">📥 استيراد</button>
+        <input type="file" id="import-file" class="hidden" accept=".json" onchange="importData(event)">
+        <button class="btn btn-danger" onclick="resetProgress()">🗑️ مسح</button>
+    </div>
+
+    <!-- Legend -->
+    <div class="legend">
+        <div class="legend-item"><div class="legend-dot s0"></div><span>لم يبدأ (اضغط مرة)</span></div>
+        <div class="legend-item"><div class="legend-dot s1"></div><span>مراجعة (اضغط مرتين)</span></div>
+        <div class="legend-item"><div class="legend-dot s2"></div><span>متقن (اضغط 3 مرات)</span></div>
+    </div>
+
+    <!-- Achievements -->
+    <div class="achievements">
+        <h3>🏆 الإنجازات</h3>
+        <div class="achievements-grid" id="achievements-grid"></div>
+    </div>
+
+    <!-- Hizb Grid -->
+    <div id="hizb-grid"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== أسماء السور لكل حزب ====================
+const hizbInfo = [
+    {s:"الفاتحة - البقرة 141"}, {s:"البقرة 142 - 252"},
+    {s:"البقرة 253 - آل عمران 92"}, {s:"آل عمران 93 - 200"},
+    {s:"النساء 1 - 147"}, {s:"النساء 148 - 176"},
+    {s:"المائدة 1 - 81"}, {s:"المائدة 82 - الأنعام 110"},
+    {s:"الأنعام 111 - الأعراف 87"}, {s:"الأعراف 88 - الأنفال 40"},
+    {s:"الأنفال 41 - التوبة 92"}, {s:"التوبة 93 - يوسف 52"},
+    {s:"يوسف 53 - إبراهيم 52"}, {s:"الحجر 1 - النحل 128"},
+    {s:"الإسراء 1 - الكهف 74"}, {s:"الكهف 75 - طه 135"},
+    {s:"الأنبياء 1 - الحج 78"}, {s:"المؤمنون 1 - الفرقان 20"},
+    {s:"الفرقان 21 - النمل 55"}, {s:"النمل 56 - العنكبوت 45"},
+    {s:"العنكبوت 46 - الأحزاب 30"}, {s:"الأحزاب 31 - يس 27"},
+    {s:"يس 28 - الزمر 31"}, {s:"الزمر 32 - فصلت 46"},
+    {s:"فصلت 47 - الجاثية 37"}, {s:"الأحقاف 1 - الذاريات 30"},
+    {s:"الذاريات 31 - الحديد 29"}, {s:"المجادلة 1 - التحريم 12"},
+    {s:"الملك 1 - المرسلات 50"}, {s:"النبأ 1 - العبس 42"},
+    {s:"التكوير 1 - الأعلى 19"}, {s:"الغاشية 1 - البلد 20"},
+    {s:"الضحى 1 - التين 8"}, {s:"البروج 1 - قريش 6"},
+    {s:"الماعون 1 - الكوثر 3"}, {s:"الكافرون 1 - النصر 3"},
+    {s:"المسد 1 - الإخلاص 4"}, {s:"الفلق 1 - الناس 6"}
+];
+// ملاحظة: التقسيم فوق تقريبي للأحزاب الـ 38 الأولى (60 حزب = 30 جزء، كل جزء حزبين)
+// نكمل الباقي بـ 22 حزب إضافي (تقريبية)
+while (hizbInfo.length < 60) {
+    hizbInfo.push({s: `الحزب ${hizbInfo.length + 1}`});
+}
+
+// ==================== الإنجازات ====================
+const ACHIEVEMENTS = [
+    {id: 'first_part', emoji: '🌱', title: 'البداية', desc: 'أول جزء', check: s => s.partsCount >= 1},
+    {id: 'ten_parts', emoji: '📖', title: 'قارئ', desc: '10 أجزاء', check: s => s.partsCount >= 10},
+    {id: 'fifty_parts', emoji: '📚', title: 'مثابر', desc: '50 جزء', check: s => s.partsCount >= 50},
+    {id: 'hundred_parts', emoji: '💯', title: 'مئة', desc: '100 جزء', check: s => s.partsCount >= 100},
+    {id: 'first_hizb', emoji: '⭐', title: 'أول حزب', desc: 'حزب كامل', check: s => s.completeHizbs >= 1},
+    {id: 'ten_hizbs', emoji: '🌟', title: 'عشرة', desc: '10 أحزاب', check: s => s.completeHizbs >= 10},
+    {id: 'thirty_hizbs', emoji: '🏅', title: 'نصف القرآن', desc: '30 حزب', check: s => s.completeHizbs >= 30},
+    {id: 'sixty_hizbs', emoji: '🏆', title: 'ختم القرآن', desc: '60 حزب', check: s => s.completeHizbs >= 60},
+    {id: 'mastered_50', emoji: '💎', title: 'متقن', desc: '50 متقنة', check: s => s.mastered >= 50},
+    {id: 'daily_done', emoji: '🎯', title: 'ملتزم', desc: 'أتممت هدف اليوم', check: s => s.todayDone >= s.dailyGoal && s.dailyGoal > 0},
+    {id: 'streak_7', emoji: '🔥', title: 'أسبوع', desc: '7 أيام متتالية', check: s => s.streak >= 7},
+    {id: 'streak_30', emoji: '👑', title: 'شهر كامل', desc: '30 يوم', check: s => s.streak >= 30},
+];
+
+// ==================== الحالة ====================
+const STORAGE_KEY = 'quranHifzPro_v2';
+let state = loadState();
+
+function defaultState() {
+    const hizbs = [];
+    for (let i = 0; i < 60; i++) {
+        const parts = [];
+        for (let j = 0; j < 8; j++) parts.push(0); // 0, 1, 2
+        hizbs.push({ parts, customSurah: null });
+    }
+    return {
+        hizbs,
+        dailyGoal: 3,
+        todayDone: 0,
+        lastDate: null,
+        streak: 0,
+        unlockedAchievements: [],
+        theme: 'light'
+    };
+}
+
+function loadState() {
+    try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return defaultState();
+        const parsed = JSON.parse(saved);
+        // Merge with defaults for safety
+        const def = defaultState();
+        return { ...def, ...parsed };
+    } catch (e) {
+        return defaultState();
+    }
+}
+
+function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+// ==================== Theme ====================
+function applyTheme() {
+    document.documentElement.setAttribute('data-theme', state.theme);
+    document.getElementById('themeBtn').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+}
+function toggleTheme() {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    saveState();
+    applyTheme();
+}
+
+// ==================== Helpers ====================
+function getStats() {
+    let total = 0, mastered = 0, review = 0, completeHizbs = 0;
+    state.hizbs.forEach(hizb => {
+        let allDone = true;
+        hizb.parts.forEach(p => {
+            total++;
+            if (p === 2) mastered++;
+            else if (p === 1) review++;
+            else allDone = false;
+        });
+        if (hizb.parts.length > 0 && allDone) completeHizbs++;
+    });
+    return { total, mastered, review, completeHizbs, partsCount: mastered + review };
+}
+
+function formatDate(ts) {
+    if (!ts) return '—';
+    const d = new Date(ts);
+    const now = new Date();
+    const diff = Math.floor((now - d) / (1000 * 60 * 60 * 24));
+    if (diff === 0) return 'اليوم';
+    if (diff === 1) return 'أمس';
+    if (diff < 7) return `منذ ${diff} أيام`;
+    return d.toLocaleDateString('ar-MA');
+}
+
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timeout);
+    t._timeout = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ==================== Actions ====================
+function cycleState(hizbIdx, partIdx) {
+    const current = state.hizbs[hizbIdx].parts[partIdx];
+    state.hizbs[hizbIdx].parts[partIdx] = (current + 1) % 3;
+    state.lastDate = Date.now();
+    
+    // Update streak logic
+    const today = new Date().toDateString();
+    if (state.lastDateDay !== today) {
+        const yesterday = new Date(Date.now() - 86400000).toDateString();
+        if (state.lastDateDay === yesterday) state.streak = (state.streak || 0) + 1;
+        else if (state.lastDateDay !== today) state.streak = 1;
+        state.lastDateDay = today;
+    }
+    
+    saveState();
+    render();
+    checkAchievements();
+}
+
+function toggleWholeHizb(hizbIdx) {
+    const hizb = state.hizbs[hizbIdx];
+    const allMastered = hizb.parts.every(p => p === 2);
+    const newState = allMastered ? 0 : 2;
+    hizb.parts = hizb.parts.map(() => newState);
+    state.lastDate = Date.now();
+    saveState();
+    render();
+    checkAchievements();
+    showToast(allMastered ? 'تم إلغاء تحديد الحزب' : '✅ تم تحديد الحزب كاملاً');
+}
+
+function addHizb() {
+    state.hizbs.push({ parts: Array(8).fill(0), customSurah: null });
+    saveState();
+    render();
+    showToast('➕ تم إضافة حزب جديد');
+}
+
+function addPart(hizbIdx) {
+    state.hizbs[hizbIdx].parts.push(0);
+    saveState();
+    render();
+}
+
+function removePart(hizbIdx, partIdx) {
+    if (state.hizbs[hizbIdx].parts.length <= 1) return;
+    if (!confirm('حذف هاد الجزء؟')) return;
+    state.hizbs[hizbIdx].parts.splice(partIdx, 1);
+    saveState();
+    render();
+}
+
+function resetProgress() {
+    if (!confirm('⚠️ مسح كل التقدم؟ هاد الميزة ما كت ترجعش!')) return;
+    if (!confirm('متأكد بصح؟ كل شي غادي يضيع!')) return;
+    state = defaultState();
+    saveState();
+    render();
+    showToast('🗑️ تم المسح');
+}
+
+function updateGoal() {
+    state.dailyGoal = parseInt(document.getElementById('daily-goal').value) || 1;
+    state.todayDone = parseInt(document.getElementById('today-done').value) || 0;
+    saveState();
+    render();
+    checkAchievements();
+}
+
+// ==================== Import/Export ====================
+function exportData() {
+    const data = JSON.stringify(state, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `quran-progress-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('📤 تم التصدير');
+}
+
+function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            const imported = JSON.parse(e.target.result);
+            if (!imported.hizbs) throw new Error('Invalid');
+            if (!confirm('استيراد البيانات الجديدة؟ هادشي غادي يبدل كل شي.')) return;
+            state = { ...defaultState(), ...imported };
+            saveState();
+            render();
+            showToast('📥 تم الاستيراد بنجاح');
+        } catch (err) {
+            showToast('❌ ملف غير صالح');
+        }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+}
+
+// ==================== Achievements ====================
+function checkAchievements() {
+    const stats = getStats();
+    stats.todayDone = state.todayDone;
+    stats.dailyGoal = state.dailyGoal;
+    stats.streak = state.streak || 0;
+    
+    let newUnlock = false;
+    ACHIEVEMENTS.forEach(a => {
+        if (!state.unlockedAchievements.includes(a.id) && a.check(stats)) {
+            state.unlockedAchievements.push(a.id);
+            newUnlock = true;
+            showToast(`🏆 إنجاز جديد: ${a.title}!`);
+        }
+    });
+    if (newUnlock) saveState();
+    renderAchievements();
+}
+
+function renderAchievements() {
+    const grid = document.getElementById('achievements-grid');
+    grid.innerHTML = '';
+    ACHIEVEMENTS.forEach(a => {
+        const unlocked = state.unlockedAchievements.includes(a.id);
+        const div = document.createElement('div');
+        div.className = 'achievement' + (unlocked ? ' unlocked' : '');
+        div.innerHTML = `
+            <div class="emoji">${a.emoji}</div>
+            <div class="title">${a.title}</div>
+            <div class="desc">${a.desc}</div>
+        `;
+        grid.appendChild(div);
+    });
+}
+
+// ==================== Render ====================
+function render() {
+    const stats = getStats();
+    const percent = stats.total > 0 ? Math.round(((stats.mastered + stats.review) / stats.total) * 100) : 0;
+    const masteredPercent = stats.total > 0 ? Math.round((stats.mastered / stats.total) * 100) : 0;
+    
+    // Circular progress
+    const circle = document.getElementById('circle-fg');
+    const circumference = 2 * Math.PI * 42;
+    circle.style.strokeDashoffset = circumference - (circumference * percent / 100);
+    document.getElementById('circ-percent').textContent = percent + '%';
+    
+    // Stats cards
+    document.getElementById('stat-hizbs').textContent = `${stats.completeHizbs}/${state.hizbs.length}`;
+    document.getElementById('stat-mastered').textContent = stats.mastered;
+    document.getElementById('stat-review').textContent = stats.review;
+    document.getElementById('stat-last').textContent = formatDate(state.lastDate);
+    
+    // Progress bar
+    document.getElementById('progress-bar').style.width = percent + '%';
+    document.getElementById('progress-count').textContent = `${stats.mastered + stats.review} / ${stats.total} جزء`;
+    document.getElementById('progress-percent').textContent = `${percent}%`;
+    
+    // Daily goal
+    document.getElementById('daily-goal').value = state.dailyGoal;
+    document.getElementById('today-done').value = state.todayDone;
+    const goalText = document.getElementById('goal-text');
+    if (state.todayDone >= state.dailyGoal) {
+        goalText.textContent = `🎉 أحسنت! أتممت هدفك اليوم (${state.todayDone}/${state.dailyGoal})`;
+    } else {
+        const remaining = state.dailyGoal - state.todayDone;
+        goalText.textContent = `باقي ${remaining} جزء باش تكمل هدفك اليوم`;
+    }
+    
+    // Search filter
+    const query = document.getElementById('search').value.trim().toLowerCase();
+    
+    // Hizb grid
+    const grid = document.getElementById('hizb-grid');
+    grid.innerHTML = '';
+    
+    state.hizbs.forEach((hizb, i) => {
+        const surah = hizb.customSurah || (hizbInfo[i] ? hizbInfo[i].s : `الحزب ${i+1}`);
+        const searchable = `الحزب ${i+1} ${surah}`.toLowerCase();
+        if (query && !searchable.includes(query) && !String(i+1).includes(query)) return;
+        
+        const masteredCount = hizb.parts.filter(p => p === 2).length;
+        const reviewCount = hizb.parts.filter(p => p === 1).length;
+        const doneCount = masteredCount + reviewCount;
+        const hizbPercent = hizb.parts.length > 0 ? Math.round((doneCount / hizb.parts.length) * 100) : 0;
+        const isComplete = hizb.parts.length > 0 && hizb.parts.every(p => p === 2);
+        const hasReview = reviewCount > 0 && !isComplete;
+        
+        const card = document.createElement('div');
+        card.className = 'hizb-card' + (isComplete ? ' complete' : hasReview ? ' review' : '');
+        
+        card.innerHTML = `
+            <div class="hizb-header">
+                <div style="flex:1;min-width:0">
+                    <div class="hizb-title">الحزب ${i + 1}</div>
+                    <div class="hizb-surah">${surah}</div>
+                </div>
+                <div class="hizb-actions">
+                    <button class="icon-btn" onclick="toggleWholeHizb(${i})" title="تحديد الكل">✓</button>
+                    <button class="icon-btn" onclick="addPart(${i})" title="إضافة جزء">+</button>
+                </div>
+            </div>
+            <div class="hizb-progress-mini">
+                <div class="hizb-progress-mini-fill" style="width:${hizbPercent}%"></div>
+            </div>
+            <div class="hizb-parts"></div>
+        `;
+        
+        const partsContainer = card.querySelector('.hizb-parts');
+        hizb.parts.forEach((pState, j) => {
+            const btn = document.createElement('button');
+            btn.className = 'part-btn state-' + pState;
+            btn.innerHTML = pState === 2 ? '' : (j + 1);
+            btn.title = `الجزء ${j+1} - اضغط لتغيير الحالة`;
+            btn.onclick = () => cycleState(i, j);
+            btn.oncontextmenu = (e) => { e.preventDefault(); removePart(i, j); };
+            partsContainer.appendChild(btn);
+        });
+        
+        grid.appendChild(card);
+    });
+    
+    if (grid.children.length === 0) {
+        grid.innerHTML = '<p style="text-align:center;color:var(--text-muted);grid-column:1/-1;padding:30px">🔍 ما لقينا والو</p>';
+    }
+    
+    renderAchievements();
+}
+
+// ==================== Init ====================
+applyTheme();
+render();
+checkAchievements();
+</script>
+
+</body>
+</html>
