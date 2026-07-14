@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📖 رفيق الحفظ - تتبع حفظ القرآن</title>
+<style>
+:root {
+    --bg: #f4f7f6;
+    --surface: #ffffff;
+    --surface-2: #f0f4f3;
+    --text: #1a2e1f;
+    --text-muted: #6b7c72;
+    --primary: #2e7d32;
+    --primary-light: #4caf50;
+    --primary-bg: #e8f5e9;
+    --warning: #f9a825;
+    --warning-bg: #fff8e1;
+    --danger: #d32f2f;
+    --danger-bg: #ffebee;
+    --info: #1976d2;
+    --border: #e0e0e0;
+    --shadow: 0 2px 10px rgba(0,0,0,0.06);
+    --shadow-hover: 0 6px 20px rgba(0,0,0,0.1);
+    --radius: 14px;
+    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-theme="dark"] {
+    --bg: #0f1412;
+    --surface: #1a211d;
+    --surface-2: #232c28;
+    --text: #e8f0eb;
+    --text-muted: #9aa8a0;
+    --primary: #66bb6a;
+    --primary-light: #81c784;
+    --primary-bg: #1b3a1e;
+    --warning: #ffb74d;
+    --warning-bg: #3a2e1a;
+    --danger: #ef5350;
+    --danger-bg: #3a1a1a;
+    --info: #64b5f6;
+    --border: #2a342f;
+    --shadow: 0 2px 10px rgba(0,0,0,0.3);
+    --shadow-hover: 0 6px 20px rgba(0,0,0,0.4);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    transition: var(--transition);
+    min-height: 100vh;
+    padding: 15px;
+    padding-bottom: 60px;
+}
+
+.container { max-width: 1100px; margin: 0 auto; }
+
+/* Header */
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.header h1 {
+    color: var(--primary);
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.theme-toggle {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 20px;
+    transition: var(--transition);
+    box-shadow: var(--shadow);
+}
+.theme-toggle:hover { transform: rotate(20deg); }
+
+/* Dashboard */
+.dashboard {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+@media (max-width: 700px) {
+    .dashboard { grid-template-columns: 1fr; }
+    .circular-wrap { justify-self: center; }
+}
+
+.circular-wrap {
+    position: relative;
+    width: 180px;
+    height: 180px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+}
+.circular-progress {
+    transform: rotate(-90deg);
+    width: 150px;
+    height: 150px;
+}
+.circular-progress circle {
+    fill: none;
+    stroke-width: 12;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.8s ease;
+}
+.circle-bg { stroke: var(--surface-2); }
+.circle-fg { stroke: var(--primary); }
+.circular-text {
+    position: absolute;
+    text-align: center;
+}
+.circular-text .percent {
+    font-size: 32px;
+    font-weight: bold;
+    color: var(--primary);
+}
+.circular-text .label {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px;
+}
+.stat-card {
+    background: var(--surface);
+    padding: 15px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    transition: var(--transition);
+}
+.stat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
+.stat-card .icon { font-size: 24px; margin-bottom: 5px; }
+.stat-card .value {
+    font-size: 22px;
+    font-weight: bold;
+    color: var(--primary);
+}
+.stat-card .label {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 3px;
+}
+
+/* Daily Goal */
+.daily-goal {
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: white;
+    padding: 18px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.daily-goal-info h3 { font-size: 16px; margin-bottom: 5px; }
+.daily-goal-info p { font-size: 13px; opacity: 0.9; }
+.daily-goal-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.goal-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.2);
+    padding: 6px 12px;
+    border-radius: 10px;
+}
+.goal-row input {
+    width: 50px;
+    padding: 4px;
+    border: none;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: bold;
+    background: white;
+    color: var(--primary);
+}
+
+/* Controls */
+.controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 15px;
+}
+.search-box {
+    flex: 1;
+    min-width: 200px;
+    position: relative;
+}
+.search-box input {
+    width: 100%;
+    padding: 12px 40px 12px 15px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    transition: var(--transition);
+}
+.search-box input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-bg);
+}
+.search-box::before {
+    content: '🔍';
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 16px;
+}
+
+.btn {
+    padding: 10px 16px;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: bold;
+    transition: var(--transition);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+.btn:active { transform: scale(0.95); }
+.btn-primary { background: var(--primary); color: white; }
+.btn-primary:hover { background: var(--primary-light); }
+.btn-info { background: var(--info); color: white; }
+.btn-danger { background: var(--danger); color: white; }
+.btn-ghost {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+/* Hizb Grid */
+#hizb-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+}
+.hizb-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: var(--shadow);
+    transition: var(--transition);
+    border: 2px solid transparent;
+    animation: fadeIn 0.4s ease;
+    position: relative;
+}
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.hizb-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
+.hizb-card.complete { border-color: var(--primary); }
+.hizb-card.review { border-color: var(--danger); background: var(--danger-bg); }
+
+.hizb-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+    gap: 8px;
+}
+.hizb-title {
+    color: var(--primary);
+    font-size: 15px;
+    font-weight: bold;
+}
+.hizb-surah {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 3px;
+    line-height: 1.4;
+}
+.hizb-actions {
+    display: flex;
+    gap: 4px;
+}
+.icon-btn {
+    background: var(--surface-2);
+    border: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 14px;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.icon-btn:hover { background: var(--primary-bg); transform: scale(1.1); }
+.icon-btn.review-btn:hover { background: var(--warning-bg); }
+
+.hizb-progress-mini {
+    height: 4px;
+    background: var(--surface-2);
+    border-radius: 3px;
+    overflow: hidden;
+    margin: 8px 0;
+}
+.hizb-progress-mini-fill {
+    height: 100%;
+    background: var(--primary);
+    transition: width 0.4s ease;
+}
+
+.hizb-parts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(32px, 1fr));
+    gap: 6px;
+}
+.part-btn {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: bold;
+}
+.part-btn:hover { transform: scale(1.1); }
+.part-btn:active { transform: scale(0.9); }
+.part-btn.state-1 {
+    background: var(--warning);
+    border-color: var(--warning);
+    color: white;
+}
+.part-btn.state-2 {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: white;
+    box-shadow: 0 2px 5px rgba(76,175,80,0.4);
+}
+.part-btn.state-2::after {
+    content: '✓';
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.srs-warning {
+    color: var(--danger);
+    font-size: 11px;
+    margin-top: 6px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* Modal */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 2000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px);
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+}
+.modal.show { display: flex; }
+.modal-content {
+    background: var(--surface);
+    padding: 25px;
+    border-radius: var(--radius);
+    width: 100%;
+    max-width: 500px;
+    box-shadow: var(--shadow-hover);
+    position: relative;
+    animation: pop 0.3s ease;
+}
+.close-modal {
+    position: absolute;
+    left: 15px;
+    top: 15px;
+    font-size: 24px;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: var(--transition);
+}
+.close-modal:hover { color: var(--danger); }
+#notes-textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    resize: vertical;
+    min-height: 120px;
+    margin-top: 10px;
+}
+#notes-textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+}
+
+/* Toast */
+.toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--text);
+    color: var(--bg);
+    padding: 12px 20px;
+    border-radius: 10px;
+    box-shadow: var(--shadow-hover);
+    opacity: 0;
+    transition: var(--transition);
+    z-index: 3000;
+    font-size: 14px;
+    text-align: center;
+    max-width: 90%;
+}
+.toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+.hidden { display: none; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>📖 رفيق الحفظ</h1>
+        <div style="display:flex; gap:8px;">
+            <button class="btn btn-ghost" onclick="openSyncSettings()" title="إعدادات المزامنة">☁️ مزامنة</button>
+            <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn" title="تبديل الوضع">🌙</button>
+        </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div class="dashboard">
+        <div class="circular-wrap">
+            <svg class="circular-progress" viewBox="0 0 100 100">
+                <circle class="circle-bg" cx="50" cy="50" r="42"></circle>
+                <circle class="circle-fg" id="circle-fg" cx="50" cy="50" r="42"
+                    stroke-dasharray="263.89" stroke-dashoffset="263.89"></circle>
+            </svg>
+            <div class="circular-text">
+                <div class="percent" id="circ-percent">0%</div>
+                <div class="label">التقدم الكلي</div>
+            </div>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="icon">🔥</div>
+                <div class="value" id="stat-streak">0</div>
+                <div class="label">سلسلة الأيام</div>
+            </div>
+            <div class="stat-card">
+                <div class="icon">🎯</div>
+                <div class="value" id="stat-monthly">0/30</div>
+                <div class="label">الهدف الشهري</div>
+            </div>
+            <div class="stat-card">
+                <div class="icon">⚠️</div>
+                <div class="value" id="stat-overdue" style="font-size:16px; line-height:1.2;">لا يوجد</div>
+                <div class="label">الأكثر احتياجاً للمراجعة</div>
+            </div>
+            <div class="stat-card">
+                <div class="icon">📅</div>
+                <div class="value" id="stat-last">—</div>
+                <div class="label">آخر نشاط</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Daily Goal -->
+    <div class="daily-goal">
+        <div class="daily-goal-info">
+            <h3>🎯 الأهداف اليومية</h3>
+            <p id="goal-text">حافظ على استمرارية الحفظ والمراجعة</p>
+        </div>
+        <div class="daily-goal-inputs">
+            <div class="goal-row">
+                <span>حفظ جديد:</span>
+                <input type="number" id="today-done" value="0" min="0" onchange="updateGoal()">
+                <span>/</span>
+                <input type="number" id="daily-goal" value="3" min="1" onchange="updateGoal()">
+            </div>
+            <div class="goal-row">
+                <span>مراجعة:</span>
+                <input type="number" id="today-review-done" value="0" min="0" readonly style="background:rgba(255,255,255,0.5); color:var(--text);">
+                <span>/</span>
+                <input type="number" id="daily-review-goal" value="4" min="1" onchange="updateGoal()">
+            </div>
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <div class="search-box">
+            <input type="text" id="search" placeholder="ابحث عن حزب، سورة، أو ملاحظة..." oninput="render()">
+        </div>
+        <button class="btn btn-info" onclick="exportData()">📤 تصدير</button>
+        <button class="btn btn-info" onclick="document.getElementById('import-file').click()">📥 استيراد</button>
+        <input type="file" id="import-file" class="hidden" accept=".json" onchange="importData(event)">
+        <button class="btn btn-danger" onclick="resetProgress()">🗑️ مسح</button>
+    </div>
+
+    <!-- Hizb Grid -->
+    <div id="hizb-grid"></div>
+</div>
+
+<!-- Notes Modal -->
+<div id="notes-modal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" onclick="closeNotes()">&times;</span>
+        <h3 style="margin-bottom:5px;">📝 مفكرة المتشابهات والملاحظات</h3>
+        <p id="notes-hizb-title" style="color:var(--primary); font-size:14px; margin-bottom:10px;"></p>
+        <textarea id="notes-textarea" placeholder="اكتب هنا الآيات المتشابهة، أو الأخطاء التي تكررها، أو أي ملاحظة تساعدك على التثبيت..."></textarea>
+        <div style="margin-top:15px; display:flex; gap:10px; justify-content:flex-end;">
+            <button class="btn btn-ghost" onclick="closeNotes()">إلغاء</button>
+            <button class="btn btn-primary" onclick="saveNotes()">💾 حفظ الملاحظات</button>
+        </div>
+    </div>
+</div>
+
+<!-- Sync Settings Modal -->
+<div id="sync-modal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" onclick="closeSyncSettings()">&times;</span>
+        <h3 style="margin-bottom:10px;">☁️ إعدادات المزامنة السحابية</h3>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:15px;">
+            للمزامنة مع حساب Google، يجب إضافة إعدادات Firebase الخاصة بك. 
+            <br>1. أنشئ مشروعاً على <a href="https://console.firebase.google.com" target="_blank" style="color:var(--info);">Firebase Console</a>.
+            <br>2. فعّل Authentication (Google) و Firestore Database.
+            <br>3. الصق إعدادات الويب (Web Config) أدناه.
+        </p>
+        <textarea id="firebase-config-textarea" rows="6" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}' style="font-family:monospace; font-size:12px;"></textarea>
+        <div style="margin-top:15px; display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
+            <button class="btn btn-ghost" onclick="closeSyncSettings()">إغلاق</button>
+            <button class="btn btn-info" onclick="saveFirebaseConfig()">حفظ الإعدادات</button>
+            <button class="btn btn-primary" id="google-signin-btn" onclick="signInWithGoogle()" style="display:none;">تسجيل الدخول عبر Google</button>
+        </div>
+        <div id="sync-status" style="margin-top:10px; font-size:12px; color:var(--text-muted); text-align:center;"></div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Firebase SDK (Modular) -->
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+    import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+
+    window.firebaseApp = null;
+    window.firebaseAuth = null;
+    window.firebaseDb = null;
+    window.currentUser = null;
+
+    window.initFirebase = function(config) {
+        try {
+            window.firebaseApp = initializeApp(config);
+            window.firebaseAuth = getAuth(window.firebaseApp);
+            window.firebaseDb = getFirestore(window.firebaseApp);
+            
+            onAuthStateChanged(window.firebaseAuth, (user) => {
+                window.currentUser = user;
+                updateSyncUI();
+                if (user) {
+                    loadFromCloud();
+                }
+            });
+            return true;
+        } catch (e) {
+            console.error("Firebase init error:", e);
+            return false;
+        }
+    };
+
+    window.signInWithGoogle = async function() {
+        if (!window.firebaseAuth) return showToast('❌ يرجى حفظ إعدادات Firebase أولاً');
+        try {
+            const provider = new GoogleAuthProvider();
+            await signInWithPopup(window.firebaseAuth, provider);
+            showToast('✅ تم تسجيل الدخول بنجاح');
+        } catch (error) {
+            showToast('❌ فشل تسجيل الدخول: ' + error.message);
+        }
+    };
+
+    window.saveToCloud = async function() {
+        if (!window.currentUser || !window.firebaseDb) return;
+        try {
+            await setDoc(doc(window.firebaseDb, "users", window.currentUser.uid), {
+                data: window.state,
+                updatedAt: new Date().toISOString()
+            });
+            showToast('☁️ تم الحفظ في السحابة بنجاح');
+        } catch (error) {
+            showToast('❌ فشل الحفظ السحابي');
+        }
+    };
+
+    window.loadFromCloud = async function() {
+        if (!window.currentUser || !window.firebaseDb) return;
+        try {
+            const docSnap = await getDoc(doc(window.firebaseDb, "users", window.currentUser.uid));
+            if (docSnap.exists() && docSnap.data().data) {
+                window.state = { ...window.defaultState(), ...docSnap.data().data };
+                window.saveState();
+                window.render();
+                showToast('📥 تم تحميل البيانات من السحابة');
+            }
+        } catch (error) {
+            console.error("Load error:", error);
+        }
+    };
+
+    function updateSyncUI() {
+        const btn = document.getElementById('google-signin-btn');
+        const status = document.getElementById('sync-status');
+        if (window.currentUser) {
+            btn.textContent = 'تسجيل الخروج';
+            btn.onclick = () => { window.firebaseAuth.signOut(); showToast('تم تسجيل الخروج'); };
+            btn.className = 'btn btn-danger';
+            status.textContent = `متصل بـ: ${window.currentUser.email}`;
+            status.style.color = 'var(--primary)';
+        } else {
+            btn.textContent = 'تسجيل الدخول عبر Google';
+            btn.onclick = window.signInWithGoogle;
+            btn.className = 'btn btn-primary';
+            status.textContent = window.firebaseApp ? 'الإعدادات محفوظة، يرجى تسجيل الدخول' : 'لم يتم إعداد Firebase بعد';
+        }
+    }
+</script>
+
+<script>
+// ==================== أسماء السور لكل حزب ====================
+const hizbInfo = [
+    {s:"الفاتحة - البقرة 141"}, {s:"البقرة 142 - 252"},
+    {s:"البقرة 253 - آل عمران 92"}, {s:"آل عمران 93 - 200"},
+    {s:"النساء 1 - 147"}, {s:"النساء 148 - 176"},
+    {s:"المائدة 1 - 81"}, {s:"المائدة 82 - الأنعام 110"},
+    {s:"الأنعام 111 - الأعراف 87"}, {s:"الأعراف 88 - الأنفال 40"},
+    {s:"الأنفال 41 - التوبة 92"}, {s:"التوبة 93 - يوسف 52"},
+    {s:"يوسف 53 - إبراهيم 52"}, {s:"الحجر 1 - النحل 128"},
+    {s:"الإسراء 1 - الكهف 74"}, {s:"الكهف 75 - طه 135"},
+    {s:"الأنبياء 1 - الحج 78"}, {s:"المؤمنون 1 - الفرقان 20"},
+    {s:"الفرقان 21 - النمل 55"}, {s:"النمل 56 - العنكبوت 45"},
+    {s:"العنكبوت 46 - الأحزاب 30"}, {s:"الأحزاب 31 - يس 27"},
+    {s:"يس 28 - الزمر 31"}, {s:"الزمر 32 - فصلت 46"},
+    {s:"فصلت 47 - الجاثية 37"}, {s:"الأحقاف 1 - الذاريات 30"},
+    {s:"الذاريات 31 - الحديد 29"}, {s:"المجادلة 1 - التحريم 12"},
+    {s:"الملك 1 - المرسلات 50"}, {s:"النبأ 1 - العبس 42"},
+    {s:"التكوير 1 - الأعلى 19"}, {s:"الغاشية 1 - البلد 20"},
+    {s:"الضحى 1 - التين 8"}, {s:"البروج 1 - قريش 6"},
+    {s:"الماعون 1 - الكوثر 3"}, {s:"الكافرون 1 - النصر 3"},
+    {s:"المسد 1 - الإخلاص 4"}, {s:"الفلق 1 - الناس 6"}
+];
+while (hizbInfo.length < 60) {
+    hizbInfo.push({s: `الحزب ${hizbInfo.length + 1}`});
+}
+
+// ==================== الحالة ====================
+const STORAGE_KEY = 'quranHifzPro_v3';
+
+function defaultState() {
+    const hizbs = [];
+    for (let i = 0; i < 60; i++) {
+        hizbs.push({ 
+            parts: Array(8).fill(0), 
+            customSurah: null, 
+            lastReviewDate: null, 
+            notes: "" 
+        });
+    }
+    return {
+        hizbs,
+        dailyGoal: 3,
+        dailyReviewGoal: 4,
+        todayDone: 0,
+        dailyReviewDone: 0,
+        monthlyGoal: 30,
+        monthlyDone: 0,
+        lastActiveDate: null,
+        streak: 0,
+        theme: 'light',
+        firebaseConfig: null
+    };
+}
+
+let state = loadState();
+
+function loadState() {
+    try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return defaultState();
+        const parsed = JSON.parse(saved);
+        return { ...defaultState(), ...parsed };
+    } catch (e) {
+        return defaultState();
+    }
+}
+
+function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    // Auto-sync to cloud if logged in
+    if (window.currentUser && window.saveToCloud) {
+        window.saveToCloud();
+    }
+}
+
+// ==================== Streak & Daily Reset Logic ====================
+function checkDailyActivity() {
+    const today = new Date().toDateString();
+    if (state.lastActiveDate !== today) {
+        const yesterday = new Date(Date.now() - 86400000).toDateString();
+        
+        if (state.lastActiveDate === yesterday) {
+            state.streak = (state.streak || 0) + 1;
+        } else if (state.lastActiveDate !== null) {
+            state.streak = 0; // فاتك يوم، السلسلة تنقطع
+        } else {
+            state.streak = 1; // أول يوم استخدام
+        }
+        
+        state.lastActiveDate = today;
+        state.todayDone = 0;
+        state.dailyReviewDone = 0;
+        saveState();
+    }
+}
+
+// ==================== Theme ====================
+function applyTheme() {
+    document.documentElement.setAttribute('data-theme', state.theme);
+    document.getElementById('themeBtn').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+}
+function toggleTheme() {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    saveState();
+    applyTheme();
+}
+
+// ==================== Helpers ====================
+function getStats() {
+    let total = 0, mastered = 0, review = 0, completeHizbs = 0;
+    state.hizbs.forEach(hizb => {
+        let allDone = true;
+        hizb.parts.forEach(p => {
+            total++;
+            if (p === 2) mastered++;
+            else if (p === 1) review++;
+            else allDone = false;
+        });
+        if (hizb.parts.length > 0 && allDone) completeHizbs++;
+    });
+    return { total, mastered, review, completeHizbs, partsCount: mastered + review };
+}
+
+function formatDate(ts) {
+    if (!ts) return '—';
+    const d = new Date(ts);
+    const now = new Date();
+    const diff = Math.floor((now - d) / (1000 * 60 * 60 * 24));
+    if (diff === 0) return 'اليوم';
+    if (diff === 1) return 'أمس';
+    if (diff < 7) return `منذ ${diff} أيام`;
+    return d.toLocaleDateString('ar-MA');
+}
+
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timeout);
+    t._timeout = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ==================== Actions ====================
+function cycleState(hizbIdx, partIdx) {
+    const current = state.hizbs[hizbIdx].parts[partIdx];
+    state.hizbs[hizbIdx].parts[partIdx] = (current + 1) % 3;
+    
+    // If marking as mastered, consider it activity
+    if (current !== 2 && state.hizbs[hizbIdx].parts[partIdx] === 2) {
+        state.todayDone = Math.min(state.todayDone + 1, state.dailyGoal); // Simplified logic
+    }
+    
+    state.lastActiveDate = new Date().toDateString();
+    if (state.streak === 0) state.streak = 1;
+    
+    saveState();
+    render();
+}
+
+function logReview(hizbIdx) {
+    const today = new Date().toDateString();
+    const lastReview = state.hizbs[hizbIdx].lastReviewDate ? new Date(state.hizbs[hizbIdx].lastReviewDate).toDateString() : null;
+    
+    if (lastReview !== today) {
+        state.dailyReviewDone = (state.dailyReviewDone || 0) + 1;
+    }
+    
+    state.hizbs[hizbIdx].lastReviewDate = Date.now();
+    state.lastActiveDate = today;
+    if (state.streak === 0) state.streak = 1;
+    
+    saveState();
+    render();
+    showToast('✅ تم تسجيل مراجعة الحزب');
+}
+
+function toggleWholeHizb(hizbIdx) {
+    const hizb = state.hizbs[hizbIdx];
+    const allMastered = hizb.parts.every(p => p === 2);
+    const newState = allMastered ? 0 : 2;
+    hizb.parts = hizb.parts.map(() => newState);
+    state.lastActiveDate = new Date().toDateString();
+    if (state.streak === 0) state.streak = 1;
+    saveState();
+    render();
+    showToast(allMastered ? 'تم إلغاء تحديد الحزب' : '✅ تم تحديد الحزب كاملاً');
+}
+
+function resetProgress() {
+    if (!confirm('⚠️ مسح كل التقدم؟ هذا الإجراء لا يمكن التراجع عنه!')) return;
+    if (!confirm('متأكد تماماً؟ كل شيء سيضيع!')) return;
+    state = defaultState();
+    saveState();
+    render();
+    showToast('🗑️ تم المسح');
+}
+
+function updateGoal() {
+    state.dailyGoal = parseInt(document.getElementById('daily-goal').value) || 1;
+    state.dailyReviewGoal = parseInt(document.getElementById('daily-review-goal').value) || 4;
+    state.todayDone = parseInt(document.getElementById('today-done').value) || 0;
+    saveState();
+    render();
+}
+
+// ==================== Notes Modal ====================
+let currentNotesHizbIdx = -1;
+
+function openNotes(hizbIdx) {
+    currentNotesHizbIdx = hizbIdx;
+    document.getElementById('notes-hizb-title').textContent = `الحزب ${hizbIdx + 1} - ${hizbInfo[hizbIdx]?.s || ''}`;
+    document.getElementById('notes-textarea').value = state.hizbs[hizbIdx].notes || '';
+    document.getElementById('notes-modal').classList.add('show');
+}
+
+function closeNotes() {
+    document.getElementById('notes-modal').classList.remove('show');
+    currentNotesHizbIdx = -1;
+}
+
+function saveNotes() {
+    if (currentNotesHizbIdx >= 0) {
+        state.hizbs[currentNotesHizbIdx].notes = document.getElementById('notes-textarea').value;
+        saveState();
+        closeNotes();
+        showToast('💾 تم حفظ الملاحظات بنجاح');
+    }
+}
+
+// ==================== Sync Settings ====================
+function openSyncSettings() {
+    document.getElementById('firebase-config-textarea').value = state.firebaseConfig ? JSON.stringify(state.firebaseConfig, null, 2) : '';
+    document.getElementById('sync-modal').classList.add('show');
+    if (typeof window.initFirebase === 'function' && state.firebaseConfig) {
+        window.initFirebase(state.firebaseConfig);
+    }
+}
+
+function closeSyncSettings() {
+    document.getElementById('sync-modal').classList.remove('show');
+}
+
+function saveFirebaseConfig() {
+    try {
+        const configText = document.getElementById('firebase-config-textarea').value.trim();
+        if (!configText) {
+            state.firebaseConfig = null;
+            saveState();
+            showToast('تم مسح إعدادات المزامنة');
+            closeSyncSettings();
+            return;
+        }
+        const config = JSON.parse(configText);
+        state.firebaseConfig = config;
+        saveState();
+        
+        if (typeof window.initFirebase === 'function') {
+            const success = window.initFirebase(config);
+            if (success) {
+                showToast('✅ تم حفظ إعدادات Firebase بنجاح');
+            } else {
+                showToast('❌ إعدادات غير صالحة');
+            }
+        }
+        closeSyncSettings();
+    } catch (e) {
+        showToast('❌ نص JSON غير صالح، تأكد من النسخ الصحيح');
+    }
+}
+
+// ==================== Import/Export ====================
+function exportData() {
+    const data = JSON.stringify(state, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `quran-progress-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('📤 تم تصدير البيانات');
+}
+
+function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            const imported = JSON.parse(e.target.result);
+            if (!imported.hizbs) throw new Error('Invalid');
+            if (!confirm('استيراد البيانات الجديدة؟ سيحل هذا محل جميع بياناتك الحالية.')) return;
+            state = { ...defaultState(), ...imported };
+            saveState();
+            render();
+            showToast('📥 تم الاستيراد بنجاح');
+        } catch (err) {
+            showToast('❌ ملف غير صالح');
+        }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+}
+
+// ==================== Render ====================
+function render() {
+    checkDailyActivity(); // Ensure streak is checked on every render/load
+    
+    const stats = getStats();
+    const percent = stats.total > 0 ? Math.round(((stats.mastered + stats.review) / stats.total) * 100) : 0;
+    
+    // Circular progress
+    const circle = document.getElementById('circle-fg');
+    const circumference = 2 * Math.PI * 42;
+    circle.style.strokeDashoffset = circumference - (circumference * percent / 100);
+    document.getElementById('circ-percent').textContent = percent + '%';
+    
+    // Stats cards
+    document.getElementById('stat-streak').textContent = state.streak;
+    document.getElementById('stat-monthly').textContent = `${state.monthlyDone}/${state.monthlyGoal}`;
+    document.getElementById('stat-last').textContent = formatDate(state.lastActiveDate ? new Date(state.lastActiveDate).getTime() : null);
+    
+    // Find most overdue hizb
+    let maxDays = 0;
+    let overdueHizbName = "لا يوجد";
+    state.hizbs.forEach((h, i) => {
+        const hasProgress = h.parts.some(p => p > 0);
+        if (h.lastReviewDate) {
+            const days = Math.floor((Date.now() - h.lastReviewDate) / 86400000);
+            if (days > maxDays && hasProgress) {
+                maxDays = days;
+                overdueHizbName = `الحزب ${i+1}`;
+            }
+        } else if (hasProgress && maxDays === 0) {
+            maxDays = 999;
+            overdueHizbName = `الحزب ${i+1} (لم يراجع)`;
+        }
+    });
+    document.getElementById('stat-overdue').textContent = overdueHizbName;
+    if (maxDays > 7) {
+        document.getElementById('stat-overdue').style.color = 'var(--danger)';
+    } else {
+        document.getElementById('stat-overdue').style.color = 'var(--primary)';
+    }
+    
+    // Daily goals UI
+    document.getElementById('daily-goal').value = state.dailyGoal;
+    document.getElementById('daily-review-goal').value = state.dailyReviewGoal;
+    document.getElementById('today-done').value = state.todayDone;
+    document.getElementById('today-review-done').value = state.dailyReviewDone;
+    
+    const goalText = document.getElementById('goal-text');
+    const hifzDone = state.todayDone >= state.dailyGoal;
+    const revDone = state.dailyReviewDone >= state.dailyReviewGoal;
+    
+    if (hifzDone && revDone) {
+        goalText.textContent = '🎉 أحسنت! أتممت أهداف الحفظ والمراجعة اليوم';
+    } else if (!hifzDone && !revDone) {
+        goalText.textContent = `باقي ${state.dailyGoal - state.todayDone} أجزاء للحفظ، و ${state.dailyReviewGoal - state.dailyReviewDone} أحزاب للمراجعة`;
+    } else if (!hifzDone) {
+        goalText.textContent = `أتممت المراجعة! باقي ${state.dailyGoal - state.todayDone} أجزاء للحفظ`;
+    } else {
+        goalText.textContent = `أتممت الحفظ! باقي ${state.dailyReviewGoal - state.dailyReviewDone} أحزاب للمراجعة`;
+    }
+    
+    // Search filter
+    const query = document.getElementById('search').value.trim().toLowerCase();
+    
+    // Hizb grid
+    const grid = document.getElementById('hizb-grid');
+    grid.innerHTML = '';
+    
+    state.hizbs.forEach((hizb, i) => {
+        const surah = hizb.customSurah || (hizbInfo[i] ? hizbInfo[i].s : `الحزب ${i+1}`);
+        const searchable = `الحزب ${i+1} ${surah} ${hizb.notes || ''}`.toLowerCase();
+        if (query && !searchable.includes(query) && !String(i+1).includes(query)) return;
+        
+        const masteredCount = hizb.parts.filter(p => p === 2).length;
+        const reviewCount = hizb.parts.filter(p => p === 1).length;
+        const doneCount = masteredCount + reviewCount;
+        const hizbPercent = hizb.parts.length > 0 ? Math.round((doneCount / hizb.parts.length) * 100) : 0;
+        const isComplete = hizb.parts.length > 0 && hizb.parts.every(p => p === 2);
+        
+        // SRS Warning Logic
+        let warningHtml = '';
+        let isOverdue = false;
+        if (hizb.lastReviewDate) {
+            const daysSince = Math.floor((Date.now() - hizb.lastReviewDate) / 86400000);
+            if (daysSince > 7) {
+                warningHtml = `<div class="srs-warning">⚠️ مضى ${daysSince} أيام على آخر مراجعة!</div>`;
+                isOverdue = true;
+            }
+        } else {
+            const hasProgress = hizb.parts.some(p => p > 0);
+            if (hasProgress) {
+                warningHtml = `<div class="srs-warning" style="color:var(--warning);">⚠️ لم تتم مراجعته بعد</div>`;
+            }
+        }
+        
+        const hasNotes = hizb.notes && hizb.notes.trim().length > 0;
+        
+        const card = document.createElement('div');
+        card.className = 'hizb-card' + (isComplete ? ' complete' : isOverdue ? ' review' : '');
+        
+        card.innerHTML = `
+            <div class="hizb-header">
+                <div style="flex:1;min-width:0">
+                    <div class="hizb-title">الحزب ${i + 1}</div>
+                    <div class="hizb-surah">${surah}</div>
+                </div>
+                <div class="hizb-actions">
+                    <button class="icon-btn" onclick="openNotes(${i})" title="مفكرة المتشابهات" style="${hasNotes ? 'background:var(--warning-bg); color:var(--warning);' : ''}">📝</button>
+                    <button class="icon-btn review-btn" onclick="logReview(${i})" title="تسجيل مراجعة اليوم">🔄</button>
+                    <button class="icon-btn" onclick="toggleWholeHizb(${i})" title="تحديد الكل">✓</button>
+                </div>
+            </div>
+            <div class="hizb-progress-mini">
+                <div class="hizb-progress-mini-fill" style="width:${hizbPercent}%"></div>
+            </div>
+            ${warningHtml}
+            <div class="hizb-parts" style="margin-top:8px;"></div>
+        `;
+        
+        const partsContainer = card.querySelector('.hizb-parts');
+        hizb.parts.forEach((pState, j) => {
+            const btn = document.createElement('button');
+            btn.className = 'part-btn state-' + pState;
+            btn.innerHTML = pState === 2 ? '' : (j + 1);
+            btn.title = `الجزء ${j+1} - اضغط لتغيير الحالة`;
+            btn.onclick = () => cycleState(i, j);
+            partsContainer.appendChild(btn);
+        });
+        
+        grid.appendChild(card);
+    });
+    
+    if (grid.children.length === 0) {
+        grid.innerHTML = '<p style="text-align:center;color:var(--text-muted);grid-column:1/-1;padding:30px">🔍 لم يتم العثور على نتائج</p>';
+    }
+}
+
+// ==================== Init ====================
+applyTheme();
+render();
+
+// Close modal on outside click
+window.onclick = function(event) {
+    if (event.target.classList.contains('modal')) {
+        event.target.classList.remove('show');
+    }
+}
+</script>
+
+</body>
+</html>
